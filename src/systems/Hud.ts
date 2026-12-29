@@ -166,10 +166,10 @@ export class Hud {
     this.voiceBtn.classList.toggle('is-off', !voiceOn || muted);
   }
 
-  showToast(text: string, tone: 'good' | 'action' | 'warn' = 'action'): void {
+  showToast(text: string, tone: 'good' | 'action' | 'warn' = 'action', duration = 1.25): void {
     this.toastEl.textContent = text;
     this.toastEl.className = `action-toast is-visible tone-${tone}`;
-    this.toastTimer = 1.25;
+    this.toastTimer = duration;
   }
 
   clearToast(): void {

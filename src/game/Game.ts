@@ -194,11 +194,22 @@ export class Game {
     this.audio.unlock();
     this.cameraMode = true;
     this.screen = 'calibrating';
+    this.lastPose = {
+      status: 'loading',
+      message: 'Meminta izin kamera & memuat AI gerak...',
+      calibrationProgress: 0.15,
+      lane: 0,
+      jumpTriggered: false,
+      duckHeld: false,
+      runEnergy: 0,
+      actionLabel: 'MEMUAT...',
+    };
+    this.hud.update(0.016, this.buildSnapshot());
     const ok = await this.pose.start();
     if (!ok) {
       this.cameraMode = false;
-      this.hud.showToast('Pakai Keyboard / Sentuh dulu ya!', 'warn');
       this.startWithKeyboard();
+      this.hud.showToast('Kamera belum aktif — pakai Keyboard / Sentuh!', 'warn', 3.5);
     }
   }
 

@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#1374f2" />
+    <link rel="icon" href="data:," />
+    <title>BillBot Lari Ceria — Game Gerak Kamera</title>
+  </head>
+  <body>
+    <main id="app">
+      <canvas id="game-canvas" aria-label="Game 3D BillBot Lari Ceria"></canvas>
+      <div id="speed-lines" aria-hidden="true"></div>
+
+      <!-- Active Gameplay HUD (minimal corners, clear play corridor!) -->
+      <section id="gameplay-hud" class="is-hidden" aria-live="polite">
+        <div class="hud-top-left">
+          <div id="hearts-cluster" class="hud-pill hearts-pill" aria-label="Nyawa"></div>
+          <div id="quiz-dots" class="hud-pill quiz-dots-pill" aria-label="Kemajuan soal"></div>
+          <div class="turbo-meter" aria-label="Tenaga lari">
+            <span class="turbo-icon">⚡</span>
+            <div class="turbo-track"><div id="turbo-fill"></div></div>
+          </div>
+          <div id="shield-pill" class="hud-pill shield-pill is-hidden">🛡️ PERISAI</div>
+        </div>
+
+        <div class="hud-top-right">
+          <div class="hud-pill score-pill">
+            <span class="star-glyph">★</span>
+            <strong id="score-value">0000</strong>
+          </div>
+          <div class="hud-icon-row">
+            <button id="btn-mute" type="button" class="icon-btn" aria-label="Bisukan suara">🔊</button>
+            <button id="btn-voice" type="button" class="icon-btn" aria-label="Suara soal">🗣️</button>
+            <button id="btn-recalibrate" type="button" class="icon-btn is-hidden" aria-label="Kalibrasi ulang kamera">🎯</button>
+            <button id="btn-pause" type="button" class="icon-btn" aria-label="Jeda game">⏸</button>
+          </div>
+        </div>
+
+        <!-- Quiz Prompt Banner (top center, never obscures Billy or the 3 gates) -->
+        <div id="quiz-banner" class="quiz-banner is-hidden">
+          <span class="quiz-badge">SOAL!</span>
+          <strong id="quiz-text">2 + 3 = ?</strong>
+          <button id="btn-speak-quiz" type="button" class="quiz-speak-btn" aria-label="Bacakan soal">🔊</button>
+        </div>
+
+        <div id="action-toast" class="action-toast" aria-hidden="true"></div>
+      </section>
+
+      <!-- Live Camera Mirror PiP with glowing skeleton overlay -->
+      <aside id="pose-pip-wrap" class="pose-pip is-hidden" aria-label="Pratinjau kamera gerak">
+        <div class="pip-header">
+          <span id="pose-pip-label">SIAP!</span>
+          <button id="btn-pip-toggle" type="button" class="pip-mini-btn" aria-label="Kecilkan kamera">–</button>
+        </div>
+        <canvas id="pose-pip-canvas" width="180" height="135"></canvas>
+      </aside>
+
+      <!-- Mobile / Touch fallback controls (safe-area aware, 52px+ targets) -->
+      <div id="touch-controls" class="touch-controls is-hidden" aria-hidden="true">
+        <div class="touch-cluster touch-left-cluster">
+          <button id="touch-left" type="button" class="touch-btn">◀</button>
+          <button id="touch-right" type="button" class="touch-btn">▶</button>
+        </div>
+        <div class="touch-cluster touch-right-cluster">
+          <button id="touch-duck" type="button" class="touch-btn touch-duck">⬇<span>TUNDUK</span></button>
+          <button id="touch-jump" type="button" class="touch-btn touch-jump">⬆<span>LOMPAT</span></button>
+        </div>
+      </div>
+
+      <!-- Title Overlay (frames smiling waving Billy 3D hero!) -->
+      <section id="title-overlay" class="screen-overlay title-overlay">
+        <div class="title-panel">
+          <div class="title-eyebrow">BILLBOT KIDS • MASTER V4.5</div>
+          <h1 class="game-title">BillBot<br /><span>Lari Ceria</span></h1>
+          <p class="title-desc">Lari di tempat, lompat, tunduk, dan pilih gerbang jawaban pakai kamera HP atau laptop!</p>
+
+          <div class="picker-group">
+            <span class="picker-label">Pilih Robot</span>
+            <div id="robot-picker" class="chip-grid"></div>
+          </div>
+
+          <div class="picker-group">
+            <span class="picker-label">Materi Soal</span>
+            <div class="chip-grid">
+              <button type="button" class="chip-btn topic-chip is-active" data-topic="mixed">Campuran</button>
+              <button type="button" class="chip-btn topic-chip" data-topic="math">Berhitung</button>
+              <button type="button" class="chip-btn topic-chip" data-topic="color">Warna</button>
+              <button type="button" class="chip-btn topic-chip" data-topic="letter">Huruf</button>
+              <button type="button" class="chip-btn topic-chip" data-topic="animal">Hewan</button>
+            </div>
+          </div>
+
+          <div class="cta-stack">
+            <button id="btn-start-camera" type="button" class="btn-primary">📷 Main Pakai Kamera</button>
+            <button id="btn-start-keyboard" type="button" class="btn-secondary">🎮 Main Keyboard / Sentuh</button>
+          </div>
+          <p class="privacy-note">🔒 Video kamera diproses lokal di perangkat — tidak dikirim ke server.</p>
+        </div>
+      </section>
+
+      <!-- 3-Second Camera Calibration Overlay -->
+      <section id="calibration-overlay" class="screen-overlay is-hidden">
+        <div class="modal-card">
+          <div class="cal-icon">🧍</div>
+          <h2 id="cal-message">Berdiri siap di tengah kamera!</h2>
+          <p class="modal-sub">Pastikan bahu dan kepala terlihat jelas di kotak kamera pojok kanan bawah.</p>
+          <div class="cal-progress-track"><div id="cal-bar-fill"></div></div>
+          <button id="btn-cal-skip" type="button" class="btn-secondary">Main Pakai Keyboard / Sentuh</button>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section id="pause-overlay" class="screen-overlay is-hidden">
+        <div class="modal-card">
+          <h2>Istirahat Sebentar</h2>
+          <p class="modal-sub">Minum air dulu yuk, lalu lanjut lari bersama Billy!</p>
+          <div class="cta-stack">
+            <button id="btn-resume" type="button" class="btn-primary">▶ Lanjutkan</button>
+            <button id="btn-restart-pause" type="button" class="btn-secondary">↻ Ulang dari Awal</button>
+            <button id="btn-home-pause" type="button" class="btn-ghost">⌂ Menu Utama</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Victory / Game Over Overlay -->
+      <section id="end-overlay" class="screen-overlay is-hidden">
+        <div class="modal-card end-card">
+          <h2 id="end-title">HEBAT! JUARA!</h2>
+          <p id="end-subtitle" class="modal-sub">Kamu menyelesaikan semua soal sambil berolahraga!</p>
+          <div class="result-grid">
+            <div class="result-tile"><span>Skor</span><strong id="end-score">0</strong></div>
+            <div class="result-tile"><span>Soal Benar</span><strong id="end-quiz">0</strong></div>
+            <div class="result-tile"><span>Lompatan</span><strong id="end-jumps">0</strong></div>
+            <div class="result-tile"><span>Tundukan</span><strong id="end-ducks">0</strong></div>
+          </div>
+          <div class="cta-stack">
+            <button id="btn-endless" type="button" class="btn-accent is-hidden">🚀 Mode Tanpa Batas</button>
+            <button id="btn-restart-end" type="button" class="btn-primary">↻ Main Lagi!</button>
+            <button id="btn-home-end" type="button" class="btn-ghost">⌂ Menu Utama</button>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

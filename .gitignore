@@ -1,0 +1,7 @@
+node_modules/
+dist/
+test-results/
+artifacts/
+public/mediapipe/wasm/
+*.log
+.DS_Store

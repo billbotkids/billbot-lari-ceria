@@ -2,6 +2,7 @@ export class Loop {
   private frameId = 0;
   private lastTime = 0;
   private running = false;
+  private loggedError = false;
 
   constructor(
     private readonly update: (deltaSeconds: number, elapsedSeconds: number) => void,
@@ -24,8 +25,15 @@ export class Loop {
     if (!this.running) return;
     const deltaSeconds = Math.min((time - this.lastTime) / 1000, 0.05);
     this.lastTime = time;
-    this.update(deltaSeconds, time / 1000);
-    this.render();
+    try {
+      this.update(deltaSeconds, time / 1000);
+      this.render();
+    } catch (err) {
+      if (!this.loggedError) {
+        this.loggedError = true;
+        console.error('BillBot frame error:', err);
+      }
+    }
     this.frameId = requestAnimationFrame(this.tick);
   };
 }

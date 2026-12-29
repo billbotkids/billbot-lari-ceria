@@ -12,15 +12,19 @@ export class LightingRig {
   readonly keyLight: THREE.DirectionalLight;
   readonly rimLight: THREE.DirectionalLight;
   readonly hemiLight: THREE.HemisphereLight;
-  private envRT: THREE.WebGLRenderTarget;
+  private envRT: THREE.WebGLRenderTarget | null = null;
 
-  constructor(scene: THREE.Scene, renderer: THREE.WebGLRenderer, isMobile: boolean) {
-    // Bake studio IBL once at startup so clearcoat vinyl & metals gleam like PS5 Astro Bot
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    this.envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
-    scene.environment = this.envRT.texture;
-    scene.environmentIntensity = 0.62;
-    pmrem.dispose();
+  constructor(scene: THREE.Scene, renderer: THREE.WebGLRenderer, _isMobile: boolean) {
+    // Bake studio IBL safely so unsupported laptop GPUs still render cleanly with direct lights
+    try {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      this.envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
+      scene.environment = this.envRT.texture;
+      scene.environmentIntensity = 0.62;
+      pmrem.dispose();
+    } catch (err) {
+      console.warn('LightingRig: PMREM env bake skipped.', err);
+    }
 
     // Soft distant atmospheric fog starting far past immediate decision space
     scene.background = new THREE.Color('#4fc0ff');
@@ -84,7 +88,7 @@ export class LightingRig {
     this.keyLight = new THREE.DirectionalLight('#fff4d4', 1.55);
     this.keyLight.position.set(-14, 24, 16);
     this.keyLight.castShadow = true;
-    const shadowSize = isMobile ? 1024 : 2048;
+    const shadowSize = 1024;
     this.keyLight.shadow.mapSize.set(shadowSize, shadowSize);
     this.keyLight.shadow.camera.near = 2;
     this.keyLight.shadow.camera.far = 90;
@@ -112,7 +116,7 @@ export class LightingRig {
   }
 
   dispose(): void {
-    this.envRT.dispose();
+    this.envRT?.dispose();
     this.sky.geometry.dispose();
     (this.sky.material as THREE.Material).dispose();
   }

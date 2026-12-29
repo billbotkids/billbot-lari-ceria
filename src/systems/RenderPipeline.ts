@@ -5,36 +5,26 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 
 /**
- * Selective Bloom + ACES Filmic Output pipeline with automatic mobile/FPS safeguard.
- * Bloom only lifts HDR emissives (LED visor eyes, lasers, stars, boost pads) above threshold 0.92.
+ * Direct WebGL render pipeline by default on BOTH laptop & mobile so Windows Intel/ANGLE
+ * Chrome never hits HDR EffectComposer framebuffer issues (and renders with vivid contrast!).
+ * Optional selective bloom can be opted in via `?bloom=1`.
  */
 export class RenderPipeline {
-  private readonly composer: EffectComposer;
-  private readonly bloomPass: UnrealBloomPass;
-  private usePost: boolean;
-  private postPassCount: number;
+  private composer: EffectComposer | null = null;
+  private bloomPass: UnrealBloomPass | null = null;
+  private usePost = false;
+  private postPassCount = 0;
 
   constructor(
     private readonly renderer: THREE.WebGLRenderer,
     private readonly scene: THREE.Scene,
     private readonly camera: THREE.PerspectiveCamera,
-    isMobile: boolean,
+    _isMobile: boolean,
   ) {
-    this.composer = new EffectComposer(renderer);
-    this.composer.addPass(new RenderPass(scene, camera));
-
-    this.bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(Math.max(1, renderer.domElement.clientWidth), Math.max(1, renderer.domElement.clientHeight)),
-      0.15, // disciplined Astro Bot selective glow on LED eyes & lasers only
-      0.18,
-      1.42, // high threshold so bright daytime sky & white ceramic track NEVER wash out!
-    );
-    this.composer.addPass(this.bloomPass);
-    this.composer.addPass(new OutputPass());
-
-    // Keep mobile super smooth (0 post passes by default on low-res mobile WebGL unless desktop)
-    this.usePost = !isMobile;
-    this.postPassCount = this.usePost ? 1 : 0;
+    const wantBloom = new URLSearchParams(window.location.search).get('bloom') === '1';
+    if (wantBloom) {
+      this.setBloomEnabled(true);
+    }
   }
 
   get activePostPasses(): number {
@@ -42,18 +32,46 @@ export class RenderPipeline {
   }
 
   setBloomEnabled(enabled: boolean): void {
-    this.usePost = enabled;
-    this.postPassCount = enabled ? 1 : 0;
+    if (!enabled) {
+      this.usePost = false;
+      this.postPassCount = 0;
+      return;
+    }
+    try {
+      if (!this.composer) {
+        this.composer = new EffectComposer(this.renderer);
+        this.composer.addPass(new RenderPass(this.scene, this.camera));
+        this.bloomPass = new UnrealBloomPass(
+          new THREE.Vector2(
+            Math.max(1, this.renderer.domElement.clientWidth),
+            Math.max(1, this.renderer.domElement.clientHeight),
+          ),
+          0.15,
+          0.18,
+          1.42,
+        );
+        this.composer.addPass(this.bloomPass);
+        this.composer.addPass(new OutputPass());
+      }
+      this.usePost = true;
+      this.postPassCount = 1;
+    } catch (err) {
+      console.warn('RenderPipeline: EffectComposer unavailable, using direct render.', err);
+      this.usePost = false;
+      this.postPassCount = 0;
+    }
   }
 
   resize(width: number, height: number, dpr: number): void {
-    this.composer.setPixelRatio(dpr);
-    this.composer.setSize(width, height);
-    this.bloomPass.resolution.set(Math.max(1, width), Math.max(1, height));
+    if (this.composer && this.bloomPass) {
+      this.composer.setPixelRatio(dpr);
+      this.composer.setSize(width, height);
+      this.bloomPass.resolution.set(Math.max(1, width), Math.max(1, height));
+    }
   }
 
   render(): void {
-    if (this.usePost) {
+    if (this.usePost && this.composer) {
       this.composer.render();
     } else {
       this.renderer.render(this.scene, this.camera);
@@ -61,7 +79,9 @@ export class RenderPipeline {
   }
 
   dispose(): void {
-    this.bloomPass.dispose();
-    this.composer.dispose();
+    this.bloomPass?.dispose();
+    this.composer?.dispose();
+    this.bloomPass = null;
+    this.composer = null;
   }
 }

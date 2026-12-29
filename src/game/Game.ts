@@ -76,7 +76,7 @@ export class Game {
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.isMobile = window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 768;
-    this.tuning.maxDpr = this.isMobile ? 1.5 : 2;
+    this.tuning.maxDpr = 1.5;
 
     this.renderer = createRenderer(canvas);
     this.renderer.toneMappingExposure = this.tuning.exposure;

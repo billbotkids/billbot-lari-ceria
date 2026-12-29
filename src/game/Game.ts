@@ -393,7 +393,7 @@ export class Game {
     if (intent.duckHeld && !this.wasDucking) {
       this.ducksCount += 1;
       this.audio.playDuck();
-      this.hud.showToast('TUNDUK!', 'action');
+      this.hud.showToast('SLIDE!', 'action');
     }
     this.wasDucking = intent.duckHeld;
 
@@ -434,6 +434,9 @@ export class Game {
       new THREE.Vector3(this.player.group.position.x, this.player.posY, 0),
       speed >= 1.0 ? (this.turboBoostTimer > 0 ? 1.0 : this.currentRunEnergy) : 0,
     );
+    if (this.player.ducking && this.player.grounded && speed > 0.5) {
+      this.vfx.emitSlideSparks(dt, new THREE.Vector3(this.player.group.position.x, 0, 0));
+    }
 
     this.world.update(dt, elapsed, speed);
     this.lighting.follow(0);
@@ -505,7 +508,7 @@ export class Game {
         this.audio.playHit();
         if (hurt) {
           this.hearts = Math.max(0, this.hearts - 1);
-          this.hud.showToast(ob.kind === 'laser_arch' ? 'TUNDUK!' : ob.kind === 'hurdle' ? 'LOMPAT!' : 'AWAS!', 'warn');
+          this.hud.showToast(ob.kind === 'laser_arch' ? 'SLIDE!' : ob.kind === 'hurdle' ? 'LOMPAT!' : 'AWAS!', 'warn');
           if (this.hearts <= 0) {
             this.screen = 'gameover';
             this.audio.stopMusic();
@@ -644,8 +647,12 @@ export class Game {
           this.beginFreshRun();
           this.obstacles.seedShowcaseRunway();
           this.player.lane = 0;
-          this.player.update(0.08, 1.4, true, 0.65, true);
-          this.hud.showToast('TUNDUK!', 'action');
+          for (let i = 0; i < 8; i += 1) {
+            this.player.update(0.05, 1.4 + i * 0.05, true, 0.68, true, 7.2);
+            this.vfx.emitSlideSparks(0.05, new THREE.Vector3(0, 0, 0));
+            this.vfx.update(0.05);
+          }
+          this.hud.showToast('SLIDE!', 'action');
           this.cameraRig.snapTo('play', 0, this.camera.aspect);
         } else if (name === 'quiz-gate') {
           this.beginFreshRun();

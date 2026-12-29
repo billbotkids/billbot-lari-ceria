@@ -370,7 +370,7 @@ export class PoseTracker {
     const duckExit = 0.13 * this.torsoScale;
     if (!this.duckHeld && dyFromBase > duckEnter) {
       this.duckHeld = true;
-      this.actionLabel = 'TUNDUK!';
+      this.actionLabel = 'SLIDE!';
     } else if (this.duckHeld && dyFromBase < duckExit) {
       this.duckHeld = false;
     }

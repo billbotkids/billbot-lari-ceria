@@ -102,7 +102,10 @@ export class AudioSystem {
   }
 
   playDuck(): void {
-    this.playTone(420, 'triangle', 0.14, 0.18, undefined, 190);
+    // Sleek playful power-slide whoosh
+    const t = this.ctx?.currentTime ?? 0;
+    this.playTone(620, 'triangle', 0.22, 0.16, t, 210);
+    this.playTone(940, 'sine', 0.14, 0.08, t + 0.04, 420);
   }
 
   playLane(): void {

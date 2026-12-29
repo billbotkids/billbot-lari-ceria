@@ -41,6 +41,7 @@ export class VfxSystem {
   private readonly confettiPool: THREE.Mesh[] = [];
   private readonly ringPool: THREE.Mesh[] = [];
   private trailTimer = 0;
+  private slideTimer = 0;
 
   constructor() {
     const sparkMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
@@ -199,6 +200,24 @@ export class VfxSystem {
         7.5,
         1.45,
         false,
+      );
+    }
+  }
+
+  emitSlideSparks(dt: number, pos: THREE.Vector3): void {
+    this.slideTimer += dt * 34;
+    while (this.slideTimer >= 1) {
+      this.slideTimer -= 1;
+      const side = Math.random() < 0.5 ? -1 : 1;
+      const color = Math.random() < 0.65 ? 0x36f5ff : 0xffe047;
+      this.spawnParticle(
+        this.sparkPool,
+        new THREE.Vector3(pos.x + side * (0.28 + Math.random() * 0.25), 0.12 + Math.random() * 0.12, pos.z + 0.15),
+        new THREE.Vector3(side * (1.4 + Math.random() * 2.0), 1.4 + Math.random() * 1.9, 4.4 + Math.random() * 2.8),
+        color,
+        0.32 + Math.random() * 0.16,
+        7.0,
+        0.72 + Math.random() * 0.35,
       );
     }
   }

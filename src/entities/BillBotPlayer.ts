@@ -82,6 +82,7 @@ export class BillBotPlayer {
   private loadToken = 0;
 
   constructor(private readonly mats: MaterialLibrary) {
+    this.visualRoot.rotation.order = 'YXZ';
     this.group.add(this.visualRoot);
 
     // Dynamic contact shadow pinned to ground Y=0.025 so jumps always read clearly
@@ -364,10 +365,8 @@ export class BillBotPlayer {
     this.squashY += (1 - this.squashY) * Math.min(1, dt * 12);
     this.squashZ += (1 - this.squashZ) * Math.min(1, dt * 12);
 
-    const scaleX = this.squashX * (1 + this.duckBlend * 0.2);
-    const scaleY = this.squashY * (1 - this.duckBlend * 0.44);
-    const scaleZ = this.squashZ * (1 + this.duckBlend * 0.16);
-    this.visualRoot.scale.set(scaleX, scaleY, scaleZ);
+    // Keep Billy's sculpted toy proportions crisp (NO pancake squishing during power-slide!)
+    this.visualRoot.scale.set(this.squashX, this.squashY, this.squashZ);
 
     // Smooth yaw turn between camera-facing showcase (0) and down-track running (PI)
     const targetYaw = this.facingCamera ? 0 : Math.PI;
@@ -378,16 +377,25 @@ export class BillBotPlayer {
 
     const movingForward = isPlaying && forwardSpeed >= 0.8;
     const bankTilt = isPlaying ? Math.max(-0.26, Math.min(0.26, -velX * 0.025)) : 0;
-    const forwardLean = movingForward ? 0.08 + runEnergy * 0.14 + this.duckBlend * 0.34 : this.duckBlend * 0.3;
-    this.visualRoot.rotation.set(-forwardLean, this.currentYaw, bankTilt);
 
-    // Gentle hover bob when standing still; lively run bob when moving forward
+    // Feet-first Astro Bot baseball power-slide: 3/4 side twist + clean back-lean so torso,
+    // outstretched arms, and leading thruster all read unmistakably from the chase camera!
+    const runPitch = movingForward ? 0.1 + runEnergy * 0.12 : 0;
+    const slidePitch = -0.82;
+    const pitch = isPlaying ? runPitch * (1 - this.duckBlend) + slidePitch * this.duckBlend : 0;
+    const slideTwist = isPlaying ? 0.78 * this.duckBlend : 0;
+    const slideBank = isPlaying ? 0.16 * this.duckBlend : 0;
+    this.visualRoot.rotation.set(pitch, this.currentYaw + slideTwist, bankTilt + slideBank);
+
+    // Gentle hover bob when standing still; lively run bob when moving; crisp low glide on slide
     const runBob = movingForward && this.grounded && !this.ducking
       ? Math.abs(Math.sin(elapsed * (7.5 + runEnergy * 5.0))) * 0.09
       : isPlaying && this.grounded && !this.ducking
         ? Math.sin(elapsed * 3.2) * 0.04
         : 0;
-    this.visualRoot.position.y = this.posY + runBob;
+    const slideLiftY = isPlaying ? 0.36 * this.duckBlend : 0;
+    const slideOffsetZ = isPlaying ? -0.32 * this.duckBlend : 0;
+    this.visualRoot.position.set(0, this.posY + runBob + slideLiftY, slideOffsetZ);
 
     // Gentle blink visibility during invulnerability window
     this.visualRoot.visible = this.invulnTimer <= 0 || Math.floor(this.invulnTimer * 14) % 2 === 0;
@@ -411,6 +419,9 @@ export class BillBotPlayer {
         this.playAnim(this.emoteTimer > 0 ? 'victory' : 'wave');
       } else if (!this.grounded) {
         this.playAnim('jump', 0.08);
+      } else if (this.ducking) {
+        // Arms out wide in dynamic balance pose during feet-first power-slide
+        this.playAnim('jump', 0.1);
       } else if (this.emoteTimer > 0) {
         this.playAnim('victory', 0.1);
       } else if (!movingForward) {

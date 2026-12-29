@@ -14,12 +14,12 @@ Gerakan karakter dikendalikan langsung lewat **kamera HP atau laptop** (100% lok
    - **Lari di tempat / ayun lengan:** Menambah kecepatan & energi **Turbo Lari**!
    - **Geser badan kiri / tengah / kanan:** Pindah jalur & memilih gerbang jawaban kuis.
    - **Melompat:** Melewati rintangan rendah (palang oranye-kuning).
-   - **Menunduk / jongkok:** Melewati gerbang laser magenta di atas.
+   - **Slide:** Jongkok / menunduk di depan kamera agar Billy meluncur (*power-slide*) melewati gerbang laser magenta di atas.
 
 ### Mode Keyboard / Sentuh
 - **Pindah Jalur:** `A` / `D`, Panah Kiri/Kanan, *swipe* layar, atau tombol `◀ ▶`.
 - **Melompat:** `W`, `Spasi`, Panah Atas, *swipe* atas, atau tombol `LOMPAT`.
-- **Menunduk:** `S`, Panah Bawah, *swipe* bawah, atau tahan tombol `TUNDUK`.
+- **Slide:** `S`, Panah Bawah, *swipe* bawah, atau tahan tombol `SLIDE`.
 - **Turbo:** Tahan `Shift`.
 - **Jeda:** `P` atau `Esc`.
 

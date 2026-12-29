@@ -19,7 +19,7 @@ import { QuizManager, type QuizQuestion, type QuizTopic } from './QuizManager';
 
 const MAX_HEARTS = 3;
 const QUIZ_GOAL = 5;
-const QUIZ_INTERVAL_DIST = 128;
+const QUIZ_INTERVAL_DIST = 92;
 
 export class Game {
   private readonly renderer: THREE.WebGLRenderer;
@@ -43,8 +43,8 @@ export class Game {
   private readonly loop: Loop;
 
   private readonly tuning: GameTuning = {
-    baseSpeed: 13.5,
-    maxSpeedBonus: 7.5,
+    baseSpeed: 6.8,
+    maxSpeedBonus: 3.4,
     exposure: 1.04,
     maxDpr: 2,
   };
@@ -64,7 +64,8 @@ export class Game {
   private turboBoostTimer = 0;
   private starCombo = 0;
   private starComboTimer = 0;
-  private currentRunEnergy = 0.42;
+  private currentRunEnergy = 0;
+  private lastSpeed = 0;
   private lastPose: PoseTelemetry | null = null;
   private rng = createSeededRandom(42);
   private pausedForScreenshot = false;
@@ -234,7 +235,7 @@ export class Game {
     this.turboBoostTimer = 0;
     this.starCombo = 0;
     this.starComboTimer = 0;
-    this.currentRunEnergy = 0.45;
+    this.currentRunEnergy = 0;
     this.input.resetTransient();
     this.world.reset();
     this.quiz.clearGate();
@@ -396,24 +397,42 @@ export class Game {
     }
     this.wasDucking = intent.duckHeld;
 
-    // Speed ramp based on jog-in-place energy, difficulty, boost pads & quiz slow-mo
-    this.currentRunEnergy += (intent.runEnergy - this.currentRunEnergy) * Math.min(1, dt * 6);
+    // Kid-friendly speed & true run-in-place movement in Camera Mode!
+    const rate = intent.runEnergy > this.currentRunEnergy ? 7.5 : 4.0;
+    this.currentRunEnergy += (intent.runEnergy - this.currentRunEnergy) * Math.min(1, dt * rate);
     const difficulty = Math.min(1, this.quizSolved / 6);
     const isQuiz = this.screen === 'quiz';
-    const rawSpeed =
-      this.tuning.baseSpeed +
-      difficulty * 3.2 +
-      this.currentRunEnergy * this.tuning.maxSpeedBonus * 0.55 +
-      (this.turboBoostTimer > 0 ? 5.8 : 0);
-    const speed = isQuiz ? Math.max(9.2, rawSpeed * 0.56) : rawSpeed;
+    let rawSpeed: number;
+    if (this.cameraMode) {
+      if (this.currentRunEnergy >= 0.08) {
+        rawSpeed =
+          4.6 +
+          this.currentRunEnergy * 4.4 +
+          difficulty * 1.1 +
+          (this.turboBoostTimer > 0 ? 2.4 : 0);
+      } else if (!this.player.grounded || this.player.ducking) {
+        // Gentle safety coast so Billy never stalls mid-air or underneath a laser beam
+        rawSpeed = 5.2;
+      } else {
+        rawSpeed = 0;
+      }
+    } else {
+      rawSpeed =
+        this.tuning.baseSpeed +
+        difficulty * 1.2 +
+        (intent.turboHeld ? 2.6 : 0) +
+        (this.turboBoostTimer > 0 ? 2.4 : 0);
+    }
+    const speed = isQuiz ? (rawSpeed > 0 ? Math.max(3.6, rawSpeed * 0.65) : 0) : rawSpeed;
+    this.lastSpeed = speed;
 
-    const { landed } = this.player.update(dt, elapsed, true, this.currentRunEnergy, intent.duckHeld);
+    const { landed } = this.player.update(dt, elapsed, true, this.currentRunEnergy, intent.duckHeld, speed);
     if (landed) this.vfx.emitLand(this.player.group.position);
 
     this.vfx.emitTurboTrail(
       dt,
       new THREE.Vector3(this.player.group.position.x, this.player.posY, 0),
-      this.turboBoostTimer > 0 ? 1.0 : this.currentRunEnergy,
+      speed >= 1.0 ? (this.turboBoostTimer > 0 ? 1.0 : this.currentRunEnergy) : 0,
     );
 
     this.world.update(dt, elapsed, speed);
@@ -425,7 +444,7 @@ export class Game {
       if (this.distanceSinceQuiz >= QUIZ_INTERVAL_DIST) {
         this.distanceSinceQuiz = 0;
         this.quizSpawnedCount += 1;
-        const gate = this.quiz.spawnGate(-68, this.rng);
+        const gate = this.quiz.spawnGate(-54, this.rng);
         this.screen = 'quiz';
         this.hud.clearToast();
         this.audio.playQuizAppear();
@@ -573,6 +592,8 @@ export class Game {
       cameraActive: this.cameraMode && this.pose.isActive,
       quizPrompt: this.quiz.activeGate?.question.prompt ?? '',
       pose: this.lastPose,
+      needJogPrompt:
+        this.cameraMode && (this.screen === 'playing' || this.screen === 'quiz') && this.lastSpeed < 1.2,
     };
   }
 
@@ -692,7 +713,7 @@ export class Game {
           y: this.player.posY,
           z: 0,
         },
-        speed: this.tuning.baseSpeed,
+        speed: this.lastSpeed,
       },
       renderer: {
         calls: info.render.calls,

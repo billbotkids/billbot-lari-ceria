@@ -27,6 +27,7 @@ export interface HudSnapshot {
   cameraActive: boolean;
   quizPrompt: string;
   pose: PoseTelemetry | null;
+  needJogPrompt: boolean;
 }
 
 export interface HudCallbacks {
@@ -80,6 +81,7 @@ export class Hud {
   private readonly endDucks = document.getElementById('end-ducks')!;
   private readonly btnEndless = document.getElementById('btn-endless')!;
   private readonly btnRecal = document.getElementById('btn-recalibrate')!;
+  private readonly jogPromptEl = document.getElementById('jog-prompt')!;
 
   private toastTimer = 0;
   private pipCollapsed = false;
@@ -195,6 +197,7 @@ export class Hud {
     this.quizBanner.classList.toggle('is-hidden', snap.screen !== 'quiz');
     this.pipWrap.classList.toggle('is-hidden', !snap.cameraActive || !(inRun || snap.screen === 'calibrating'));
     this.btnRecal.classList.toggle('is-hidden', !snap.cameraActive);
+    this.jogPromptEl.classList.toggle('is-hidden', !snap.needJogPrompt);
 
     if (snap.screen === 'calibrating' && snap.pose) {
       this.calMessage.textContent = snap.pose.message || 'Berdiri siap di tengah kamera!';

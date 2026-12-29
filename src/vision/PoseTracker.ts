@@ -76,7 +76,10 @@ export class PoseTracker {
   private duckHeld = false;
   private runEnergy = 0;
   private prevKneeDelta = 0;
+  private prevElbowDiff = 0;
+  private prevWristDiff = 0;
   private prevArmY = 0;
+  private lastJogStepMs = 0;
   private lastPoseSeenMs = 0;
   private status: PoseStatus = 'idle';
   private message = '';
@@ -372,27 +375,55 @@ export class PoseTracker {
       this.duckHeld = false;
     }
 
-    // --- 4. Run-in-Place Energy (knees + upper-body arm/shoulder rhythm fallback!) ---
+    // --- 4. True Run-in-Place Energy (knees + alternating arm/elbow swing + shoulder bounce) ---
+    // Normalized by torsoScale so close/far camera distances behave identically.
+    const scale = Math.max(0.14, this.torsoScale);
     let motionImpulse = 0;
+
     const kneesVisible = (kneeL?.visibility ?? 0) > 0.4 && (kneeR?.visibility ?? 0) > 0.4;
     if (kneesVisible) {
-      const kneeDelta = kneeL.y - kneeR.y;
-      motionImpulse += Math.abs(kneeDelta - this.prevKneeDelta) * 9.5;
+      const kneeDelta = (kneeL.y - kneeR.y) / scale;
+      motionImpulse += Math.abs(kneeDelta - this.prevKneeDelta) * 2.4;
       this.prevKneeDelta = kneeDelta;
     }
-    const armY =
-      ((elL?.y ?? rawShoulderY) + (elR?.y ?? rawShoulderY) + (wrL?.y ?? rawShoulderY) + (wrR?.y ?? rawShoulderY)) * 0.25;
-    motionImpulse += Math.abs(armY - this.prevArmY) * 6.5;
-    this.prevArmY = armY;
-    motionImpulse += Math.abs(velY) * 1.15;
 
-    const targetEnergy = Math.min(1, Math.max(0, motionImpulse));
-    this.runEnergy += (targetEnergy - this.runEnergy) * (targetEnergy > this.runEnergy ? 0.35 : 0.08);
+    // Laptop half-body fallback: alternating elbow & wrist pumping
+    if (elL && elR && ((elL.visibility ?? 0) > 0.35 || (elR.visibility ?? 0) > 0.35)) {
+      const elbowDiff = (elL.y - elR.y) / scale;
+      motionImpulse += Math.abs(elbowDiff - this.prevElbowDiff) * 1.4;
+      this.prevElbowDiff = elbowDiff;
+    }
+    if (wrL && wrR && ((wrL.visibility ?? 0) > 0.35 || (wrR.visibility ?? 0) > 0.35)) {
+      const wristDiff = (wrL.y - wrR.y) / scale;
+      motionImpulse += Math.abs(wristDiff - this.prevWristDiff) * 1.05;
+      this.prevWristDiff = wristDiff;
+    }
+
+    const armY =
+      (((elL?.y ?? rawShoulderY) + (elR?.y ?? rawShoulderY) + (wrL?.y ?? rawShoulderY) + (wrR?.y ?? rawShoulderY)) *
+        0.25) /
+      scale;
+    motionImpulse += Math.abs(armY - this.prevArmY) * 1.1;
+    this.prevArmY = armY;
+
+    // Gentle vertical shoulder bounce from jogging in place
+    motionImpulse += (Math.abs(velY) / scale) * 0.42;
+
+    // Ignore tiny idle breathing / micro-sway so standing still cleanly stops Billy!
+    const cleanImpulse = motionImpulse < 0.085 ? 0 : Math.min(1, (motionImpulse - 0.06) * 1.15);
+    const nowMs = performance.now();
+    if (cleanImpulse > 0.14) {
+      this.lastJogStepMs = nowMs;
+      this.runEnergy += (Math.max(this.runEnergy, cleanImpulse) - this.runEnergy) * 0.42;
+    } else if (nowMs - this.lastJogStepMs > 320) {
+      // Smooth ~1.1s coast decay once child stops jogging (no stuttering mid-stride!)
+      this.runEnergy = Math.max(0, this.runEnergy - dt * 0.85);
+    }
 
     if (!this.jumpPulse && !this.duckHeld) {
-      if (this.runEnergy > 0.62) this.actionLabel = 'TURBO LARI!';
-      else if (this.runEnergy > 0.22) this.actionLabel = 'LARI!';
-      else this.actionLabel = this.currentLane < 0 ? 'KIRI' : this.currentLane > 0 ? 'KANAN' : 'TENGAH';
+      if (this.runEnergy > 0.65) this.actionLabel = 'TURBO LARI!';
+      else if (this.runEnergy >= 0.09) this.actionLabel = 'LARI!';
+      else this.actionLabel = 'LARI DI TEMPAT!';
     }
   }
 

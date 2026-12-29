@@ -294,6 +294,30 @@ button {
   color: #ff8070;
 }
 
+/* --- Run-in-place prompt pill (Camera Mode only when child stands still) --- */
+.jog-prompt {
+  position: absolute;
+  left: 50%;
+  bottom: calc(92px + var(--safe-bottom));
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, #ffe666, #ffbe15);
+  color: var(--ink);
+  border: 4px solid #ffffff;
+  border-radius: 999px;
+  padding: 9px 20px;
+  font-size: clamp(14px, 2.2vw, 19px);
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: var(--shadow-toy);
+  pointer-events: none;
+  animation: jogPulse 1.1s ease-in-out infinite;
+}
+
+@keyframes jogPulse {
+  0%, 100% { transform: translateX(-50%) scale(1); }
+  50% { transform: translateX(-50%) scale(1.06); }
+}
+
 /* --- Pose Camera PiP --- */
 .pose-pip {
   position: fixed;

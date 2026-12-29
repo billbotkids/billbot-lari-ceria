@@ -175,7 +175,14 @@ export class InputController {
 
     const duckHeld = keyDuck || this.touchDuckHeld || Boolean(pose?.duckHeld);
     const poseLane = cameraMode && pose?.status === 'ready' ? pose.lane : null;
-    const runEnergy = Math.max(turboHeld ? 0.92 : 0.42, pose?.runEnergy ?? 0);
+    // In camera mode, Billy ONLY moves forward when the child actually jogs in place (no auto-floor!).
+    const runEnergy = cameraMode
+      ? turboHeld
+        ? 1.0
+        : (pose?.runEnergy ?? 0)
+      : turboHeld
+        ? 1.0
+        : 0.55;
 
     return {
       laneDelta,

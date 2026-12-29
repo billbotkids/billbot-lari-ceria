@@ -38,8 +38,8 @@ interface LoadedRobot {
   yLift: number;
 }
 
-const GRAVITY = 28.0;
-const JUMP_VEL = 11.4;
+const GRAVITY = 21.5;
+const JUMP_VEL = 10.4;
 
 /**
  * Playable Master V4.5 Base.scn Robot Hero with:
@@ -314,6 +314,7 @@ export class BillBotPlayer {
     isPlaying: boolean,
     runEnergy: number,
     duckHeld: boolean,
+    forwardSpeed = 7.0,
   ): { landed: boolean } {
     let landed = false;
 
@@ -375,12 +376,17 @@ export class BillBotPlayer {
     while (dyaw < -Math.PI) dyaw += Math.PI * 2;
     this.currentYaw += dyaw * Math.min(1, dt * 10);
 
+    const movingForward = isPlaying && forwardSpeed >= 0.8;
     const bankTilt = isPlaying ? Math.max(-0.26, Math.min(0.26, -velX * 0.025)) : 0;
-    const forwardLean = isPlaying ? 0.12 + runEnergy * 0.14 + this.duckBlend * 0.34 : 0;
+    const forwardLean = movingForward ? 0.08 + runEnergy * 0.14 + this.duckBlend * 0.34 : this.duckBlend * 0.3;
     this.visualRoot.rotation.set(-forwardLean, this.currentYaw, bankTilt);
 
-    // Slight energetic bob during play + grounded bounce
-    const runBob = isPlaying && this.grounded && !this.ducking ? Math.abs(Math.sin(elapsed * (9 + runEnergy * 6))) * 0.1 : 0;
+    // Gentle hover bob when standing still; lively run bob when moving forward
+    const runBob = movingForward && this.grounded && !this.ducking
+      ? Math.abs(Math.sin(elapsed * (7.5 + runEnergy * 5.0))) * 0.09
+      : isPlaying && this.grounded && !this.ducking
+        ? Math.sin(elapsed * 3.2) * 0.04
+        : 0;
     this.visualRoot.position.y = this.posY + runBob;
 
     // Gentle blink visibility during invulnerability window
@@ -407,7 +413,9 @@ export class BillBotPlayer {
         this.playAnim('jump', 0.08);
       } else if (this.emoteTimer > 0) {
         this.playAnim('victory', 0.1);
-      } else if (runEnergy > 0.64) {
+      } else if (!movingForward) {
+        this.playAnim('idle', 0.16);
+      } else if (runEnergy > 0.68) {
         this.playAnim('run', 0.14);
       } else if (isPlaying) {
         this.playAnim('walk', 0.14);
@@ -415,7 +423,12 @@ export class BillBotPlayer {
         this.playAnim('idle', 0.18);
       }
 
-      const speedMult = this.activeAnimState === 'run' ? 1.25 : this.activeAnimState === 'walk' ? 1.15 : 1.0;
+      const speedMult =
+        this.activeAnimState === 'run'
+          ? 1.18
+          : this.activeAnimState === 'walk'
+            ? 0.85 + Math.min(0.3, runEnergy * 0.3)
+            : 1.0;
       this.currentRobot.mixer.update(dt * speedMult);
       this.currentRobot.shaderCtrl.update(
         elapsed,

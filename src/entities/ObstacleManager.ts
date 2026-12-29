@@ -215,30 +215,30 @@ export class ObstacleManager {
     this.clear();
     // Inviting gold star ribbon straight ahead
     for (let i = 0; i < 3; i += 1) {
-      this.spawnStar(0, 1.0, -9 - i * 3.0);
+      this.spawnStar(0, 1.0, -8 - i * 3.0);
     }
-    // Hurdle in center lane with guiding jump arc stars
-    this.buildHurdle(0, -24);
-    this.spawnStar(0, 2.35, -24);
-    this.spawnStar(-1, 1.0, -24);
-    this.spawnStar(1, 1.0, -24);
+    // Generous kid-paced opening: hurdle at -25, laser arch at -46, pillars at -68, duck arch at -90
+    this.buildHurdle(0, -25);
+    this.spawnStar(0, 2.35, -25);
+    this.spawnStar(-1, 1.0, -25);
+    this.spawnStar(1, 1.0, -25);
 
     // Overhead laser arch on right lane + boost pad on left
-    this.buildLaserArch(1, -40);
-    this.spawnStar(1, 0.55, -40);
-    this.buildBoostPad(-1, -40);
+    this.buildLaserArch(1, -46);
+    this.spawnStar(1, 0.55, -46);
+    this.buildBoostPad(-1, -46);
 
     // Toy pillars flanking center lane
-    this.buildPillar(-1, -56);
-    this.buildPillar(1, -56);
-    this.spawnStar(0, 1.0, -56);
+    this.buildPillar(-1, -68);
+    this.buildPillar(1, -68);
+    this.spawnStar(0, 1.0, -68);
 
     // Wide center laser arch teaching ducking clearly
-    this.buildLaserArch(0, -72);
-    this.spawnStar(0, 0.52, -70);
-    this.spawnStar(0, 0.52, -74);
+    this.buildLaserArch(0, -90);
+    this.spawnStar(0, 0.52, -88);
+    this.spawnStar(0, 0.52, -92);
 
-    this.spawnDistanceLeft = 22;
+    this.spawnDistanceLeft = 27;
   }
 
   spawnPatternRow(z: number, difficulty: number, rng: () => number): void {
@@ -364,7 +364,7 @@ export class ObstacleManager {
       this.spawnDistanceLeft -= speed * dt;
       if (this.spawnDistanceLeft <= 0) {
         this.spawnPatternRow(-108, difficulty, rng);
-        this.spawnDistanceLeft = Math.max(15, 22 - difficulty * 5.5 + rng() * 5);
+        this.spawnDistanceLeft = Math.max(20, 27 - difficulty * 4.5 + rng() * 5);
       }
     }
   }
